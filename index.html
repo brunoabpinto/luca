@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Luca</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="titlebar" data-tauri-drag-region></div>
+    <nav id="sidebar"></nav>
+    <main>
+      <div id="editor" hidden></div>
+      <div id="preview" hidden></div>
+      <div id="empty"></div>
+    </main>
+    <div id="controls">
+      <span id="count"></span>
+      <button id="focus" title="Focus (⌘D)" aria-label="Focus"></button>
+      <button id="mode"></button>
+      <button id="theme"></button>
+    </div>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
