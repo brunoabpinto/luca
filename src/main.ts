@@ -10,6 +10,11 @@ import { Sidebar, baseName, dirName, type Entry, type Sort } from "./sidebar";
 
 const $ = (id: string) => document.getElementById(id)!;
 
+const isMac = navigator.userAgent.includes("Mac");
+const modKey = isMac ? "⌘" : "Ctrl+";
+// Elsewhere the window has a title bar of its own.
+if (!isMac) $("titlebar").remove();
+
 let folder: string | null = null;
 let files: Entry[] = [];
 let sort: Sort = localStorage.sort === "created" || localStorage.sort === "modified" ? localStorage.sort : "name";
@@ -82,7 +87,7 @@ function drawPreview() {
   $("mode").hidden = $("focus").hidden = !current;
   drawCount();
   $("mode").innerHTML = svg(showing ? editIcon : previewIcon);
-  $("mode").title = $("mode").ariaLabel = showing ? "Edit (⌘E)" : "Preview (⌘E)";
+  $("mode").title = $("mode").ariaLabel = showing ? `Edit (${modKey}E)` : `Preview (${modKey}E)`;
   if (showing) preview.render(editor.text, current!.path);
 }
 
@@ -292,6 +297,7 @@ function toggleTheme() {
 }
 
 systemDark.addEventListener("change", applyTheme);
+$("focus").title = `Focus (${modKey}D)`;
 $("focus").innerHTML = svg(focusIcon);
 $("focus").onclick = toggleFocus;
 $("mode").onclick = togglePreview;

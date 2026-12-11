@@ -1,0 +1,65 @@
+# Push a version tag (v0.1.0) to build Luca everywhere and draft a release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          - platform: windows-latest
+            args: --bundles nsis
+          # The oldest Ubuntu, so the build also runs on older systems.
+          - platform: ubuntu-22.04
+            args: --bundles deb,appimage
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+
+      - run: npm ci
+
+      # The Rust code embeds the built page, so that comes first.
+      - run: npm run build
+
+      - run: cargo test --lib
+        working-directory: src-tauri
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Luca ${{ github.ref_name }}
+          releaseBody: |
+            - **Mac:** the `.dmg`. Luca isn't notarized, so the first time, allow it in System Settings → Privacy & Security → Open Anyway.
+            - **Windows:** the `-setup.exe`. If SmartScreen warns you, choose More info → Run anyway.
+            - **Linux:** the `.AppImage`, or the `.deb` for Debian and Ubuntu.
+          releaseDraft: true
+          args: ${{ matrix.args }}

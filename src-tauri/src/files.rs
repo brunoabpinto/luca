@@ -15,7 +15,8 @@ pub fn resolve(root: &Path, rel: &str) -> Res<PathBuf> {
     if rel.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_))) {
         return Err(format!("Invalid path: {rel}"));
     }
-    Ok(root.join(p))
+    // Rebuilt piece by piece: Windows wants its own separators.
+    Ok(p.components().fold(root.to_path_buf(), |path, part| path.join(part)))
 }
 
 fn is_md(p: &Path) -> bool {
@@ -51,10 +52,10 @@ pub fn list(root: &Path) -> Res<Vec<Entry>> {
                 // An unreadable subfolder must not hide the rest.
                 let _ = walk(root, &path, out);
             } else if is_md(&path) && path.is_file() {
-                if let Some(s) = path.strip_prefix(root).ok().and_then(|p| p.to_str()) {
+                if path.to_str().is_some() {
                     let meta = fs::metadata(&path)?;
                     out.push(Entry {
-                        path: s.to_owned(),
+                        path: rel(root, &path),
                         created: millis(meta.created()),
                         modified: millis(meta.modified()),
                     });
@@ -91,12 +92,16 @@ fn write_atomic(path: &Path, content: &str) -> Res<()> {
         if let Ok(meta) = fs::metadata(&path) {
             fs::set_permissions(&tmp, meta.permissions())?;
             // The new file stands in for the old one, so it keeps its creation date.
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", windows))]
             if let Ok(created) = meta.created() {
+                #[cfg(target_os = "macos")]
                 use std::os::macos::fs::FileTimesExt;
+                #[cfg(windows)]
+                use std::os::windows::fs::FileTimesExt;
                 f.set_times(fs::FileTimes::new().set_created(created))?;
             }
         }
+        drop(f);
         fs::rename(&tmp, &path)
     })();
     if result.is_err() {
@@ -122,7 +127,9 @@ fn create_unique(dir: &Path, stem: &str, content: &str) -> Res<PathBuf> {
 }
 
 fn rel(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root).unwrap_or(path).to_string_lossy().into_owned()
+    let path = path.strip_prefix(root).unwrap_or(path).to_string_lossy();
+    // The UI always uses "/".
+    if cfg!(windows) { path.replace('\\', "/") } else { path.into_owned() }
 }
 
 pub fn create(root: &Path, dir: &str) -> Res<String> {
@@ -205,13 +212,15 @@ pub fn save(root: &Path, rel_path: &str, content: &str, base: &str) -> Res<Saved
 pub fn rename(root: &Path, from: &str, to: &str) -> Res<()> {
     let (a, b) = (resolve(root, from)?, resolve(root, to)?);
     // On a case-insensitive disk, a case-only rename finds itself.
-    if b.exists() && from.to_lowercase() != to.to_lowercase() {
+    let case_only = !cfg!(target_os = "linux") && from.to_lowercase() == to.to_lowercase();
+    if b.exists() && !case_only {
         return Err(format!("“{to}” already exists"));
     }
     fs::rename(a, b).map_err(err)
 }
 
 pub fn trash(path: &Path) -> Res<()> {
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut ctx = trash::TrashContext::default();
     #[cfg(target_os = "macos")]
     {

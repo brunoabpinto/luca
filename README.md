@@ -2,7 +2,14 @@
 
 # Luca
 
-A minimal Markdown writing app for Mac. Plain files, focus mode, no database.
+A minimal Markdown writing app for Mac, Windows and Linux. Plain files, focus mode, no database.
+
+## Download
+
+Get it from [Releases](https://github.com/brunoabpinto/luca/releases). Luca isn't signed, so your system may warn you the first time:
+
+- **Mac:** System Settings → Privacy & Security → Open Anyway.
+- **Windows:** More info → Run anyway.
 
 ## Features
 
@@ -16,6 +23,8 @@ A minimal Markdown writing app for Mac. Plain files, focus mode, no database.
 - **Light and dark.**
 
 ## Shortcuts
+
+On Windows and Linux, use Ctrl for ⌘.
 
 | Keys | Action |
 | --- | --- |
@@ -32,14 +41,13 @@ A minimal Markdown writing app for Mac. Plain files, focus mode, no database.
 
 ## Build
 
-You need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and Apple's Command Line Tools (`xcode-select --install`).
+You need [Node.js](https://nodejs.org), [Rust](https://rustup.rs) and [Tauri's system dependencies](https://tauri.app/start/prerequisites/).
 
 ```sh
 npm install
 npm run tauri build
-open src-tauri/target/release/bundle/macos/Luca.app
 ```
 
-To work on Luca itself, run `npm run tauri dev`.
+The app ends up in `src-tauri/target/release/bundle`. To work on Luca itself, run `npm run tauri dev`.
 
 Built with [Tauri](https://tauri.app) and [CodeMirror](https://codemirror.net).
