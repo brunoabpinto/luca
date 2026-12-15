@@ -139,11 +139,44 @@ fn build_menu(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// WebKit leaves spellcheck off on the Mac. A registered default keeps the writer's own choice.
+#[cfg(target_os = "macos")]
+fn enable_spellcheck() {
+    use objc2_foundation::{NSDictionary, NSNumber, NSUserDefaults, ns_string};
+    let on = NSNumber::new_bool(true);
+    let key = ns_string!("WebContinuousSpellCheckingEnabled");
+    unsafe {
+        NSUserDefaults::standardUserDefaults().registerDefaults(&NSDictionary::from_slices(&[key], &[on.as_ref()]));
+    }
+}
+
+/// WebKitGTK leaves spellcheck off too, and needs its languages named.
+#[cfg(target_os = "linux")]
+fn enable_spellcheck(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::Manager;
+    use webkit2gtk::{WebContextExt, WebViewExt};
+    for window in app.webview_windows().values() {
+        window.with_webview(|webview| {
+            if let Some(context) = webview.inner().context() {
+                context.set_spell_checking_languages(&["en_US", "pt_PT"]);
+                context.set_spell_checking_enabled(true);
+            }
+        })?;
+    }
+    Ok(())
+}
+
 pub fn run() {
+    #[cfg(target_os = "macos")]
+    enable_spellcheck();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Mutex::new(Open::default()))
-        .setup(|app| Ok(build_menu(app)?))
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            enable_spellcheck(app)?;
+            Ok(build_menu(app)?)
+        })
         .invoke_handler(tauri::generate_handler![
             open_folder, list_files, read_file, save_file, create_file, save_image, read_image, create_folder, rename_file, trash_file, quit
         ])

@@ -60,7 +60,7 @@ export class Editor {
           },
         }),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "on", "aria-label": "Text" }),
+        EditorView.contentAttributes.of({ spellcheck: "true", autocorrect: "off", "aria-label": "Text" }),
         this.focusSlot.of(this.focusExt()),
         EditorView.updateListener.of((u) => {
           if (u.docChanged && !u.transactions.some((tr) => tr.annotation(fromDisk))) this.onEdit();

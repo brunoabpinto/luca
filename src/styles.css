@@ -1,5 +1,6 @@
 :root {
   --mono: ui-monospace, Menlo, monospace;
+  --serif: ui-serif, Georgia, serif;
   color-scheme: light;
   --bg: #fbfaf8;
   --side: #f2f0ec;
@@ -56,7 +57,7 @@ main { flex: 1; min-width: 0; margin: 8px 8px 8px 0; overflow: hidden; backgroun
 .focus-mode main { margin: 0; border: 0; border-radius: 0; }
 #editor { height: 100%; }
 #preview { height: 100%; overflow-y: auto; user-select: text; -webkit-user-select: text; }
-#preview article { max-width: 42em; margin: 0 auto; padding: 64px 32px 40vh; font: 17px/1.7 var(--mono); overflow-wrap: break-word; }
+#preview article { max-width: 42em; margin: 0 auto; padding: 64px 32px 40vh; font: 17px/1.7 var(--serif); overflow-wrap: break-word; }
 #preview a { color: var(--accent); cursor: default; }
 #preview blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid var(--dim); color: var(--soft); }
 #preview code { font: 0.9em var(--mono); }

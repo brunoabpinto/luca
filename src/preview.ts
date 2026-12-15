@@ -3,7 +3,8 @@ import MarkdownIt from "markdown-it";
 import { dirName } from "./sidebar";
 
 // Raw HTML stays off: a document must not be able to run anything.
-const md = new MarkdownIt({ html: false, linkify: true });
+// A writer's new line stays a new line, though Markdown would join it to the one above.
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
 // The webview cannot reach the writer's folder, so images are loaded through Rust.
 const renderImage = md.renderer.rules.image!;
